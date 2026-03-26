@@ -1,0 +1,10 @@
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: styx-proxy
+  description: Proxy service for Cloudflare to Styx with mTLS
+spec:
+  type: service
+  lifecycle: production
+  owner: edge-routing

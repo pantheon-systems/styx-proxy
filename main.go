@@ -2,10 +2,12 @@ package main
 
 import (
 	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	urlpkg "net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -84,9 +86,32 @@ func SendRequestToStyx(inboundReq *http.Request, styxUrl string, clientCert stri
 		os.Exit(1)
 	}
 
+	caBundle := os.Getenv("STYX_CA_CERT")
+	if caBundle == "" {
+		slog.Error("STYX_CA_CERT environment variable must be set")
+		os.Exit(1)
+	}
+	rootCAs := x509.NewCertPool()
+	if !rootCAs.AppendCertsFromPEM([]byte(caBundle)) {
+		slog.Error("Failed to parse CA bundle from STYX_CA_CERT")
+		os.Exit(1)
+	}
+
+	serverName := os.Getenv("STYX_SERVER_NAME")
+	if serverName == "" {
+		parsed, err := urlpkg.Parse(styxUrl)
+		if err != nil || parsed.Hostname() == "" {
+			slog.Error("Failed to determine server name from STYX_URL", "error", err)
+			os.Exit(1)
+		}
+		serverName = parsed.Hostname()
+	}
+
 	tlsConfig := &tls.Config{
-		Certificates:       []tls.Certificate{cert},
-		InsecureSkipVerify: true,
+		Certificates: []tls.Certificate{cert},
+		RootCAs:      rootCAs,
+		ServerName:   serverName,
+		MinVersion:   tls.VersionTLS12,
 	}
 
 	transport := &http.Transport{TLSClientConfig: tlsConfig}

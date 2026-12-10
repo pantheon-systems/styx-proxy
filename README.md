@@ -7,7 +7,10 @@ a valid certificate. Since the certificate presented by Styx is
 issued by pantheon's CA, Cloudflare considers the certificate invalid.
 This services accepts requests from a Cloudflare worker and proxies
 them to Styx using mTLS. The client certificate for that request is
-provided in the `CLIENT_CERT` environment variable.
+provided in the `CLIENT_CERT` environment variable. The Styx server
+certificate is verified against the Pantheon CA bundle in the
+`STYX_CA_CERT` environment variable (PEM). `STYX_SERVER_NAME` overrides
+the name checked, which defaults to the host in `STYX_URL`.
 
 ## Building the docker image
 
